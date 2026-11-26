@@ -16,5 +16,7 @@
         "security/ir.model.access.csv",
         "reports/report_mrpcurrentstock.xml",
         "wizard/bom_route_current_stock_view.xml",
+        "views/mrp_bom_views.xml",
     ],
+    "demo": ["demo/mrp_bom_demo.xml"],
 }

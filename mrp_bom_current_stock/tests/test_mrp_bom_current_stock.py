@@ -191,3 +191,61 @@ class TestMRPBomCurrentStock(common.TransactionCase):
                 line.product_qty, line.product_uom_id
             )
             self.assertEqual(line.qty_available_in_source_loc, available)
+
+
+class TestMRPBomCapacity(common.TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.stock_loc = cls.env.ref("stock.stock_location_stock")
+        cls.uom_dozen = cls.env.ref("uom.product_uom_dozen")
+        product_obj = cls.env["product.product"]
+        cls.finished = product_obj.create({"name": "Desk", "is_storable": True})
+        cls.top = product_obj.create({"name": "Top", "is_storable": True})
+        cls.screw = product_obj.create({"name": "Screw", "is_storable": True})
+        cls.service = product_obj.create({"name": "Assembly", "type": "service"})
+        cls.bom = cls.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": cls.finished.product_tmpl_id.id,
+                "product_qty": 1.0,
+                "bom_line_ids": [
+                    (0, 0, {"product_id": cls.top.id, "product_qty": 1.0}),
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": cls.screw.id,
+                            "product_qty": 1.0,
+                            "product_uom_id": cls.uom_dozen.id,
+                        },
+                    ),
+                ],
+            }
+        )
+        cls.env["stock.quant"]._update_available_quantity(cls.top, cls.stock_loc, 10)
+
+    def test_capacity_and_bottleneck(self):
+        # No screws in stock: the component without stock is the bottleneck.
+        self.assertEqual(self.bom.bottleneck_production, 0.0)
+        self.assertEqual(self.bom.bottleneck_factor, self.screw)
+        # 24 screws are 2 dozens, so only 2 units can be produced.
+        self.env["stock.quant"]._update_available_quantity(
+            self.screw, self.stock_loc, 24
+        )
+        self.env.invalidate_all()
+        line_top, line_screw = self.bom.bom_line_ids
+        self.assertEqual(line_top.production_capacity, 10.0)
+        self.assertEqual(line_screw.production_capacity, 2.0)
+        self.assertEqual(self.bom.bottleneck_production, 2.0)
+        self.assertEqual(self.bom.bottleneck_factor, self.screw)
+
+    def test_non_storable_and_empty_bom(self):
+        self.env["mrp.bom.line"].create(
+            {"bom_id": self.bom.id, "product_id": self.service.id, "product_qty": 1}
+        )
+        self.assertEqual(self.bom.bottleneck_factor, self.screw)
+        empty = self.env["mrp.bom"].create(
+            {"product_tmpl_id": self.service.product_tmpl_id.id}
+        )
+        self.assertFalse(empty.bottleneck_factor)
+        self.assertEqual(empty.bottleneck_production, 0.0)
