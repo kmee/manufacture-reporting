@@ -112,6 +112,12 @@ class BomRouteCurrentStockLine(models.TransientModel):
         compute="_compute_qty_available_in_source_loc",
         readonly=True,
     )
+    production_capacity = fields.Float(
+        compute="_compute_production_capacity",
+        digits="Product Unit of Measure",
+        help="Quantity of the exploded product that can be produced with the "
+        "quantity available of this component in the source location.",
+    )
     bom_id = fields.Many2one(
         comodel_name="mrp.bom",
         string="Parent BoM",
@@ -135,3 +141,17 @@ class BomRouteCurrentStockLine(models.TransientModel):
                 product_available, record.product_uom_id
             )
             record.qty_available_in_source_loc = res
+
+    @api.depends(
+        "qty_available_in_source_loc", "product_qty", "explosion_id.product_qty"
+    )
+    def _compute_production_capacity(self):
+        for record in self:
+            if record.product_qty > 0:
+                record.production_capacity = (
+                    max(record.qty_available_in_source_loc, 0.0)
+                    / record.product_qty
+                    * record.explosion_id.product_qty
+                )
+            else:
+                record.production_capacity = 0.0

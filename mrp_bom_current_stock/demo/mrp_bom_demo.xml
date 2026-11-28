@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo noupdate="1">
+    <record id="product_oak_desk" model="product.product">
+        <field name="name">Oak Writing Desk</field>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True" />
+    </record>
+    <record id="product_oak_top" model="product.product">
+        <field name="name">Oak Desk Top 140x70</field>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True" />
+    </record>
+    <record id="product_steel_leg" model="product.product">
+        <field name="name">Steel Desk Leg</field>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True" />
+    </record>
+    <record id="product_wood_screw" model="product.product">
+        <field name="name">Wood Screw 4x40</field>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True" />
+    </record>
+    <record id="bom_oak_desk" model="mrp.bom">
+        <field name="product_tmpl_id" ref="product_oak_desk_product_template" />
+        <field name="product_qty">1</field>
+    </record>
+    <record id="bom_oak_desk_line_top" model="mrp.bom.line">
+        <field name="bom_id" ref="bom_oak_desk" />
+        <field name="product_id" ref="product_oak_top" />
+        <field name="product_qty">1</field>
+    </record>
+    <record id="bom_oak_desk_line_leg" model="mrp.bom.line">
+        <field name="bom_id" ref="bom_oak_desk" />
+        <field name="product_id" ref="product_steel_leg" />
+        <field name="product_qty">4</field>
+    </record>
+    <record id="bom_oak_desk_line_screw" model="mrp.bom.line">
+        <field name="bom_id" ref="bom_oak_desk" />
+        <field name="product_id" ref="product_wood_screw" />
+        <field name="product_qty">16</field>
+    </record>
+    <!-- Tops allow 30 desks, legs 20 and screws 12: the screws are the bottleneck. -->
+    <record id="quant_oak_top" model="stock.quant">
+        <field name="product_id" ref="product_oak_top" />
+        <field name="location_id" ref="stock.stock_location_stock" />
+        <field name="quantity">30</field>
+    </record>
+    <record id="quant_steel_leg" model="stock.quant">
+        <field name="product_id" ref="product_steel_leg" />
+        <field name="location_id" ref="stock.stock_location_stock" />
+        <field name="quantity">80</field>
+    </record>
+    <record id="quant_wood_screw" model="stock.quant">
+        <field name="product_id" ref="product_wood_screw" />
+        <field name="location_id" ref="stock.stock_location_stock" />
+        <field name="quantity">192</field>
+    </record>
+</odoo>
