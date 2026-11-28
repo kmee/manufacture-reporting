@@ -249,3 +249,44 @@ class TestMRPBomCapacity(common.TransactionCase):
         )
         self.assertFalse(empty.bottleneck_factor)
         self.assertEqual(empty.bottleneck_production, 0.0)
+
+    def test_line_capacity_of_non_storable_component(self):
+        line = self.env["mrp.bom.line"].create(
+            {"bom_id": self.bom.id, "product_id": self.service.id, "product_qty": 1}
+        )
+        self.assertEqual(line.production_capacity, 0.0)
+
+    def test_line_capacity_never_negative(self):
+        self.env["stock.quant"]._update_available_quantity(
+            self.screw, self.stock_loc, -5
+        )
+        self.env.invalidate_all()
+        line_screw = self.bom.bom_line_ids.filtered(
+            lambda line: line.product_id == self.screw
+        )
+        self.assertEqual(line_screw.production_capacity, 0.0)
+
+    def _explode(self):
+        wizard = self.env["mrp.bom.current.stock"].create(
+            {
+                "product_id": self.finished.id,
+                "bom_id": self.bom.id,
+                "location_id": self.stock_loc.id,
+            }
+        )
+        wizard.do_explode()
+        return wizard
+
+    def test_wizard_line_capacity(self):
+        self.env["stock.quant"]._update_available_quantity(
+            self.screw, self.stock_loc, 24
+        )
+        line_top, line_screw = self._explode().line_ids
+        self.assertEqual(line_top.production_capacity, 10.0)
+        # 24 screws are 2 dozens of the 1 dozen needed per unit
+        self.assertEqual(line_screw.production_capacity, 2.0)
+
+    def test_wizard_line_capacity_without_quantity(self):
+        line = self._explode().line_ids[0]
+        line.product_qty = 0.0
+        self.assertEqual(line.production_capacity, 0.0)
